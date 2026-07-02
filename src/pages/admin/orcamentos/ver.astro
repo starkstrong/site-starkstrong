@@ -18,7 +18,12 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
           <option value="enviado">Enviado</option>
         </select>
       </div>
-      <button class="adm-btn adm-btn--ghost adm-btn--md" type="button" data-del hidden style="color:var(--brand-deep)">Excluir</button>
+      <span class="ov-lock" data-lockbadge hidden>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Concluído — reabra para editar
+      </span>
+      <button class="adm-btn adm-btn--primary adm-btn--md" type="button" data-concluir hidden>Concluir contato</button>
+      <button class="adm-btn adm-btn--ghost adm-btn--md" type="button" data-del hidden style="color:#cc342f">Excluir orçamento</button>
     </div>
 
     <div class="adm-msg adm-msg--err" data-err hidden></div>
@@ -85,6 +90,28 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
     const statusSel = $('[data-status]') as HTMLSelectElement;
     const statusWrap = $('[data-status-wrap]');
     const delBtn = $('[data-del]') as HTMLButtonElement;
+    const concluirBtn = $('[data-concluir]') as HTMLButtonElement;
+    const lockBadge = $('[data-lockbadge]');
+
+    // Concluído (status 'enviado') = bloqueado: só leitura até reabrir.
+    function updateLock() {
+      if (!orc) return;
+      const locked = orc.status === 'enviado';
+      lockBadge.hidden = !locked;
+      concluirBtn.disabled = false;
+      concluirBtn.textContent = locked ? 'Reabrir contato' : 'Concluir contato';
+      concluirBtn.classList.toggle('adm-btn--primary', !locked);
+      concluirBtn.classList.toggle('adm-btn--ghost', locked);
+
+      statusSel.disabled = locked;
+      notasEl.disabled = locked;
+      const saveNotas = document.querySelector('[data-save-notas]') as HTMLButtonElement | null;
+      if (saveNotas) saveNotas.disabled = locked;
+      const evInput = document.querySelector('[data-evento-input]') as HTMLInputElement | null;
+      if (evInput) evInput.disabled = locked;
+      const evBtn = document.querySelector('[data-form-evento] button') as HTMLButtonElement | null;
+      if (evBtn) evBtn.disabled = locked;
+    }
 
     let orc: OrcamentoDetalhe | null = null;
 
@@ -165,6 +192,7 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
         const nova = await getOrcamento(orc.id);
         orc.eventos = nova.eventos;
         renderTimeline();
+        updateLock();
         showOk('Status atualizado.');
       } catch (ex) {
         statusSel.value = orc.status;
@@ -175,7 +203,7 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
     });
 
     $('[data-save-notas]').addEventListener('click', async () => {
-      if (!orc) return;
+      if (!orc || orc.status === 'enviado') return;
       const btn = $('[data-save-notas]') as HTMLButtonElement;
       btn.disabled = true; btn.textContent = 'Salvando…';
       try {
@@ -191,7 +219,7 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
 
     $('[data-form-evento]').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!orc) return;
+      if (!orc || orc.status === 'enviado') return;
       const input = $('[data-evento-input]') as HTMLInputElement;
       const txt = input.value.trim();
       if (!txt) return;
@@ -202,6 +230,26 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
         renderTimeline();
       } catch (ex) {
         showErr(ex instanceof Error ? ex.message : 'Falha ao registrar passo.');
+      }
+    });
+
+    concluirBtn.addEventListener('click', async () => {
+      if (!orc) return;
+      const reabrir = orc.status === 'enviado';
+      const alvo: OrcamentoStatus = reabrir ? 'encaminhado' : 'enviado';
+      concluirBtn.disabled = true; concluirBtn.textContent = reabrir ? 'Reabrindo…' : 'Concluindo…';
+      try {
+        await moverStatus(orc.id, alvo);
+        orc.status = alvo;
+        statusSel.value = alvo;
+        const nova = await getOrcamento(orc.id);
+        orc.eventos = nova.eventos;
+        renderTimeline();
+        updateLock();
+        showOk(reabrir ? 'Contato reaberto — já pode editar.' : 'Contato concluído.');
+      } catch (ex) {
+        updateLock();
+        showErr(ex instanceof Error ? ex.message : 'Falha ao alterar.');
       }
     });
 
@@ -231,7 +279,9 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
         loadingEl.hidden = true;
         viewEl.hidden = false;
         statusWrap.hidden = false;
+        concluirBtn.hidden = false;
         delBtn.hidden = false;
+        updateLock();
       } catch (ex) {
         loadingEl.hidden = true;
         showErr(ex instanceof Error ? ex.message : 'Falha ao carregar orçamento.');
@@ -243,6 +293,9 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
     /* parte do conteúdo é injetado via innerHTML → global (scoped não pega em DOM por JS) */
     .ov-status { display: flex; align-items: center; gap: 8px; }
     .ov-status .adm-select { min-width: 160px; }
+    .ov-lock { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700;
+      color: var(--teal-deep); background: var(--teal-tint); border: 1px solid rgba(17,176,166,.28);
+      padding: 6px 11px; border-radius: 999px; white-space: nowrap; }
 
     .ov-grid { display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
     .ov-main { display: flex; flex-direction: column; gap: 18px; }

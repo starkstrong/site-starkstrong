@@ -11,7 +11,12 @@ import TopBar from '../components/home/TopBar.astro';
 import Header from '../components/home/Header.astro';
 import CategoryNav from '../components/home/CategoryNav.astro';
 import StoreFooter from '../components/home/StoreFooter.astro';
+import { getSiteConfig } from '../lib/catalog';
 import '../styles/home.css';
+
+/* WhatsApp da empresa — gerido em /admin/configuracoes (só dígitos, com DDI 55). */
+const cfg = await getSiteConfig();
+const WHATSAPP = cfg.whatsappDigits || '5545999265525';
 ---
 <BaseLayout title="Seu orçamento — Stark Strong" description="Revise os equipamentos da sua lista e envie seu pedido de orçamento, sem compromisso.">
   <TopBar />
@@ -44,58 +49,68 @@ import '../styles/home.css';
       </li>
     </ol>
 
-    <div class="oq-grid" data-oq-grid>
-      <!-- lista de equipamentos -->
-      <section class="oq-list" data-oq-items aria-label="Equipamentos do orçamento"></section>
+    <div class="oq-flow" data-oq-flow>
+      <!-- PASSO 1 — revisar lista -->
+      <section class="oq-stage is-active" data-stage="1">
+        <section class="oq-list" data-oq-items aria-label="Equipamentos do orçamento"></section>
+        <footer class="oq-nav" data-oq-nav hidden>
+          <a class="ss-btn ss-btn--secondary ss-btn--lg" href="/produtos">Adicionar mais</a>
+          <button type="button" class="ss-btn ss-btn--primary ss-btn--lg" data-oq-next>Continuar para seus dados</button>
+        </footer>
+      </section>
 
-      <!-- painel escuro: resumo + dados + envio -->
-      <aside class="oq-panel" data-oq-side>
-        <div class="oq-panel__head">
-          <span class="oq-panel__rule" aria-hidden="true"></span>
-          <h2 class="oq-panel__title">Solicitar orçamento</h2>
-        </div>
-
-        <dl class="oq-sum">
-          <div class="oq-sum__row"><dt>Equipamentos</dt><dd data-oq-eq>0</dd></div>
-          <div class="oq-sum__row"><dt>Unidades no total</dt><dd data-oq-un>0</dd></div>
-        </dl>
-
-        <div class="oq-msg oq-msg--err" data-oq-err hidden></div>
-
-        <form id="oqForm" class="oq-form" novalidate>
-          <div class="oq-form__row">
-            <div class="ss-field ss-field--dark">
-              <label class="ss-field__label" for="oq-nome">Nome</label>
-              <input class="ss-field__input" id="oq-nome" name="nome" placeholder="Seu nome" autocomplete="name" />
-            </div>
-            <div class="ss-field ss-field--dark">
-              <label class="ss-field__label" for="oq-academia">Academia / empresa</label>
-              <input class="ss-field__input" id="oq-academia" name="academia" placeholder="Nome da academia" autocomplete="organization" />
-            </div>
-          </div>
-          <div class="ss-field ss-field--dark">
-            <label class="ss-field__label" for="oq-email">E-mail <span class="oq-req">*</span></label>
-            <input class="ss-field__input" id="oq-email" name="email" type="email" required placeholder="seu@email.com.br" autocomplete="email" />
-          </div>
-          <div class="ss-field ss-field--dark">
-            <label class="ss-field__label" for="oq-tel">WhatsApp</label>
-            <input class="ss-field__input" id="oq-tel" name="telefone" placeholder="(45) 90000-0000" autocomplete="tel" inputmode="tel" />
-          </div>
-          <div class="ss-field ss-field--dark">
-            <label class="ss-field__label" for="oq-msg">Observações</label>
-            <textarea class="ss-field__input" id="oq-msg" name="observacoes" rows="2" placeholder="Cidade, prazo de instalação, projeto…"></textarea>
-          </div>
-          <button class="ss-btn ss-btn--primary ss-btn--lg" type="submit" data-oq-send>
-            Enviar pedido de orçamento
+      <!-- PASSO 2 — seus dados -->
+      <section class="oq-stage" data-stage="2" hidden>
+        <aside class="oq-panel">
+          <button type="button" class="oq-back" data-oq-back>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+            Voltar à lista
           </button>
-        </form>
+          <div class="oq-panel__head">
+            <span class="oq-panel__rule" aria-hidden="true"></span>
+            <h2 class="oq-panel__title">Solicitar orçamento</h2>
+          </div>
 
-        <ul class="oq-trust">
-          <li>Resposta em até <b>1 dia útil</b></li>
-          <li>Projeto, logística e <b>instalação própria</b></li>
-          <li>Atendimento direto com <b>especialista</b></li>
-        </ul>
-      </aside>
+          <div class="oq-msg oq-msg--err" data-oq-err hidden></div>
+
+          <form id="oqForm" class="oq-form" data-wa={WHATSAPP} novalidate>
+            <div class="oq-form__row">
+              <div class="ss-field ss-field--dark">
+                <label class="ss-field__label" for="oq-nome">Nome</label>
+                <input class="ss-field__input" id="oq-nome" name="nome" placeholder="Seu nome" autocomplete="name" />
+              </div>
+              <div class="ss-field ss-field--dark">
+                <label class="ss-field__label" for="oq-academia">Academia / empresa</label>
+                <input class="ss-field__input" id="oq-academia" name="academia" placeholder="Nome da academia" autocomplete="organization" />
+              </div>
+            </div>
+            <div class="ss-field ss-field--dark">
+              <label class="ss-field__label" for="oq-email">E-mail <span class="oq-req">*</span></label>
+              <input class="ss-field__input" id="oq-email" name="email" type="email" required placeholder="seu@email.com.br" autocomplete="email" />
+            </div>
+            <div class="ss-field ss-field--dark">
+              <label class="ss-field__label" for="oq-tel">WhatsApp</label>
+              <input class="ss-field__input" id="oq-tel" name="telefone" placeholder="(45) 90000-0000" autocomplete="tel" inputmode="tel" />
+            </div>
+            <div class="ss-field ss-field--dark">
+              <label class="ss-field__label" for="oq-msg">Observações</label>
+              <textarea class="ss-field__input" id="oq-msg" name="observacoes" rows="2" placeholder="Cidade, prazo de instalação, projeto…"></textarea>
+            </div>
+            <button class="ss-btn ss-btn--primary ss-btn--lg" type="submit" data-oq-send>
+              Enviar pedido de orçamento
+            </button>
+          </form>
+
+          <ul class="oq-trust">
+            <li>Resposta em até <b>1 dia útil</b></li>
+            <li>Projeto, logística e <b>instalação própria</b></li>
+            <li>Atendimento direto com <b>especialista</b></li>
+          </ul>
+        </aside>
+      </section>
+
+      <!-- PASSO 3 — proposta (sucesso, injetado por JS) -->
+      <section class="oq-stage" data-stage="3" hidden data-oq-done></section>
     </div>
   </main>
 
@@ -109,15 +124,17 @@ import '../styles/home.css';
   type Item = { id: string; name: string; category: string; img: string; qty: number };
 
   const $ = <T extends Element>(s: string) => document.querySelector<T>(s);
-  const grid = $('[data-oq-grid]') as HTMLElement;
+  const headEl = $('.oq-head') as HTMLElement;
+  const flowEl = $('[data-oq-flow]') as HTMLElement;
   const itemsEl = $('[data-oq-items]') as HTMLElement;
-  const sideEl = $('[data-oq-side]') as HTMLElement;
+  const navEl = $('[data-oq-nav]') as HTMLElement;
+  const doneEl = $('[data-oq-done]') as HTMLElement;
   const stepsEl = $('[data-oq-steps]') as HTMLElement;
   const form = document.getElementById('oqForm') as HTMLFormElement;
   const errEl = $('[data-oq-err]') as HTMLElement;
   const sendBtn = $('[data-oq-send]') as HTMLButtonElement;
-  const eqEl = $('[data-oq-eq]') as HTMLElement;
-  const unEl = $('[data-oq-un]') as HTMLElement;
+  const stages = Array.from(document.querySelectorAll<HTMLElement>('[data-stage]'));
+  let done = false; // pedido enviado — trava a navegação dos passos
 
   const esc = (s: string) =>
     (s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
@@ -144,7 +161,10 @@ import '../styles/home.css';
     arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
     clip: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 13l2 2 4-4"/>',
     check: '<path d="M21.8 10A10 10 0 1 1 17 3.3"/><path d="m9 11 3 3L22 4"/>',
+    wa: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
   };
+
+  const WA = (document.getElementById('oqForm') as HTMLFormElement)?.dataset.wa || '5545999265525';
 
   function setStep(active: number) {
     if (!stepsEl) return;
@@ -154,18 +174,35 @@ import '../styles/home.css';
     });
   }
 
-  function updateSummary(list: Item[]) {
-    if (eqEl) eqEl.textContent = String(list.length);
-    if (unEl) unEl.textContent = String(units(list));
+  // troca o passo visível do wizard (1 = lista, 2 = dados, 3 = proposta)
+  function goToStep(n: number) {
+    stages.forEach((s) => {
+      const on = Number(s.dataset.stage) === n;
+      s.hidden = !on;
+      s.classList.toggle('is-active', on);
+    });
+    setStep(n);
+    // rola para o topo do bloco (título), nunca para um campo ou o rodapé
+    (headEl ?? flowEl)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
+
+  // passos clicáveis: sempre dá pra voltar; só trava depois de enviar
+  stepsEl?.addEventListener('click', (e) => {
+    if (done) return;
+    const li = (e.target as HTMLElement).closest('.oq-step');
+    if (!li) return;
+    const idx = Array.from(stepsEl.children).indexOf(li) + 1;
+    if (idx === 3) return;                 // "Proposta" é resultado, não navegável
+    if (idx === 2 && !load().length) return;
+    goToStep(idx);
+  });
 
   function renderItems() {
     const list = load();
-    updateSummary(list);
     if (!list.length) {
-      grid.classList.add('is-empty');
-      if (sideEl) sideEl.hidden = true;
+      if (navEl) navEl.hidden = true;
       stepsEl?.classList.add('is-hidden');
+      goToStep(1);
       itemsEl.innerHTML = `
         <div class="oq-empty">
           <span class="oq-empty__ico">${ico(I.clip, 30)}</span>
@@ -175,9 +212,8 @@ import '../styles/home.css';
         </div>`;
       return;
     }
-    grid.classList.remove('is-empty');
     stepsEl?.classList.remove('is-hidden');
-    if (sideEl) sideEl.hidden = false;
+    if (navEl) navEl.hidden = false;
     const rows = list.map((i) => `
       <article class="oq-item" data-row="${esc(i.id)}">
         <div class="oq-item__thumb">
@@ -224,28 +260,51 @@ import '../styles/home.css';
     else if (t.dataset.rm) removeItem(t.dataset.rm);
   });
 
-  // ao focar o formulário, avança o destaque do passo 1 → 2
-  form.addEventListener('focusin', () => setStep(2), { once: false });
+  // navegação do wizard
+  $('[data-oq-next]')?.addEventListener('click', () => {
+    if (!load().length) return;
+    goToStep(2);
+    // preventScroll: foca o 1º campo sem puxar a rolagem para ele
+    (form.elements.namedItem('nome') as HTMLInputElement)?.focus({ preventScroll: true });
+  });
+  $('[data-oq-back]')?.addEventListener('click', () => goToStep(1));
 
   function showErr(msg: string) {
     errEl.textContent = msg; errEl.hidden = false;
     errEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
-  function renderSuccess(email: string, units: number) {
-    setStep(3);
-    grid.classList.add('is-done');
-    grid.innerHTML = `
+  // monta a mensagem do orçamento e devolve o link wa.me pronto para envio
+  function buildWaUrl(dados: { nome: string; academia: string; email: string; telefone: string; observacoes: string }, list: Item[]) {
+    const linhas = [
+      'Olá! Enviei um pedido de orçamento pelo site da Stark Strong.',
+      '',
+    ];
+    if (dados.nome) linhas.push(`Nome: ${dados.nome}`);
+    if (dados.academia) linhas.push(`Academia/empresa: ${dados.academia}`);
+    linhas.push(`E-mail: ${dados.email}`);
+    if (dados.telefone) linhas.push(`WhatsApp: ${dados.telefone}`);
+    linhas.push('', `Equipamentos (${units(list)} ${units(list) === 1 ? 'unidade' : 'unidades'}):`);
+    list.forEach((i) => linhas.push(`• ${i.qty}x ${i.name}${i.category ? ` (${i.category})` : ''}`));
+    if (dados.observacoes) linhas.push('', `Observações: ${dados.observacoes}`);
+    return `https://wa.me/${WA}?text=${encodeURIComponent(linhas.join('\n'))}`;
+  }
+
+  function renderSuccess(email: string, units: number, waUrl: string) {
+    doneEl.innerHTML = `
       <div class="oq-success">
         <span class="oq-success__ring">${ico(I.check, 40)}</span>
         <h2>Pedido <span>enviado</span></h2>
-        <p>Recebemos sua lista com <b>${units} ${units === 1 ? 'unidade' : 'unidades'}</b>. Um especialista Stark Strong responde no e-mail <b>${esc(email)}</b> com proposta técnica e prazo em até <b>1 dia útil</b>.</p>
+        <p>Recebemos sua lista com <b>${units} ${units === 1 ? 'unidade' : 'unidades'}</b>. Envie agora pelo <b>WhatsApp</b> para agilizar — ou aguarde: um especialista responde no e-mail <b>${esc(email)}</b> em até <b>1 dia útil</b>.</p>
         <div class="oq-success__cta">
-          <a class="ss-btn ss-btn--primary ss-btn--lg" href="/produtos">Continuar navegando</a>
-          <a class="ss-btn ss-btn--secondary ss-btn--lg" href="/">Voltar ao início</a>
+          <a class="ss-btn ss-btn--primary ss-btn--lg oq-wa" href="${esc(waUrl)}" target="_blank" rel="noopener">${ico(I.wa, 20)} Enviar pelo WhatsApp</a>
+          <a class="ss-btn ss-btn--secondary ss-btn--lg" href="/produtos">Continuar navegando</a>
         </div>
       </div>`;
-    grid.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (navEl) navEl.hidden = true;
+    done = true;
+    stepsEl?.classList.add('is-locked');
+    goToStep(3);
   }
 
   form.addEventListener('submit', async (e) => {
@@ -273,10 +332,14 @@ import '../styles/home.css';
     sendBtn.disabled = true;
     sendBtn.classList.add('is-loading');
     sendBtn.textContent = 'Enviando…';
+    const waUrl = buildWaUrl(dados, list);
     try {
       await enviarOrcamento(dados, itens);
       save([]); syncBadge();
-      renderSuccess(email, totalUnits);
+      renderSuccess(email, totalUnits, waUrl);
+      // abre o WhatsApp com o orçamento já formatado (pode ser bloqueado por popup —
+      // o botão "Enviar pelo WhatsApp" na tela de sucesso garante o fallback)
+      window.open(waUrl, '_blank', 'noopener');
     } catch (ex) {
       showErr(ex instanceof Error ? ex.message : 'Não foi possível enviar agora. Tente novamente.');
       sendBtn.disabled = false;
@@ -296,7 +359,7 @@ import '../styles/home.css';
     --check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
 
   /* ---------- cabeçalho ---------- */
-  .oq-head { display: flex; gap: 18px; align-items: stretch; max-width: 760px; }
+  .oq-head { display: flex; gap: 18px; align-items: stretch; max-width: 760px; scroll-margin-top: 88px; }
   .oq-head .oq-rule { width: var(--border-w-accent); flex: none; background: var(--gold-rule); border-radius: 2px; }
   .oq-head__eyebrow {
     font-family: var(--font-subhead); font-weight: 700; font-size: 12px;
@@ -318,7 +381,12 @@ import '../styles/home.css';
   .oq-steps.is-hidden { display: none; }
   .oq-step { display: flex; align-items: center; gap: 12px; padding: 14px 16px;
     border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-card);
-    position: relative; }
+    position: relative; cursor: pointer; transition: border-color var(--dur-fast), box-shadow var(--dur-fast); }
+  .oq-step:hover { border-color: var(--accent); }
+  /* "Proposta" (passo 3) é resultado — não clicável */
+  .oq-step:nth-child(3), .oq-steps.is-locked .oq-step { cursor: default; }
+  .oq-step:nth-child(3):hover, .oq-steps.is-locked .oq-step:hover { border-color: var(--border-subtle); }
+  .oq-steps.is-locked .oq-step.is-current:hover, .oq-step.is-current:hover { border-color: var(--accent); }
   .oq-step__num {
     flex: none; width: 30px; height: 30px; border-radius: var(--radius-pill);
     display: grid; place-items: center; font-family: var(--font-subhead); font-weight: 700; font-size: 14px;
@@ -331,9 +399,22 @@ import '../styles/home.css';
   .oq-step.is-current .oq-step__num { background: var(--accent); border-color: var(--accent); color: #1a1206; }
   .oq-step.is-done .oq-step__num { background: var(--text-strong); border-color: var(--text-strong); color: var(--color-off-white); }
 
-  /* ---------- grade ---------- */
-  .oq-grid { display: grid; grid-template-columns: minmax(0, 1fr) 396px; gap: 30px; align-items: start; }
-  .oq-grid.is-empty { grid-template-columns: 1fr; }
+  /* ---------- wizard (um passo por vez) ---------- */
+  .oq-flow { position: relative; }
+  .oq-stage[hidden] { display: none; }
+  .oq-stage { animation: oq-fade var(--dur-base, .24s) var(--ease-out, ease); }
+  @keyframes oq-fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .oq-nav { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 28px; }
+  .oq-nav[hidden] { display: none; }
+  .oq-nav .ss-btn--secondary { flex: none; }
+  .oq-nav [data-oq-next] { flex: 1; max-width: 340px; margin-left: auto; }
+
+  .oq-back { display: inline-flex; align-items: center; gap: 7px; background: transparent; border: none;
+    color: var(--text-on-dark-muted); cursor: pointer; padding: 0; margin-bottom: 18px;
+    font-family: var(--font-subhead); font-weight: 600; font-size: 12.5px; letter-spacing: .04em;
+    text-transform: uppercase; transition: color var(--dur-fast); }
+  .oq-back:hover { color: var(--accent); }
 
   /* ---------- lista de itens ---------- */
   .oq-list__head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px;
@@ -370,20 +451,14 @@ import '../styles/home.css';
     transition: all var(--dur-fast); }
   .oq-remove:hover { border-color: var(--status-danger); color: var(--status-danger); }
 
-  /* ---------- painel escuro (resumo + dados + envio) ---------- */
-  .oq-panel { position: sticky; top: calc(var(--header-h, 71px) + 16px);
+  /* ---------- painel escuro (passo 2 — dados + envio) ---------- */
+  .oq-panel { max-width: 560px; margin: 0 auto;
     background: var(--bg-dark); color: var(--text-on-dark); border: 1px solid var(--border-on-dark);
-    border-radius: var(--radius-md); padding: 26px; box-shadow: var(--shadow-md); }
+    border-radius: var(--radius-md); padding: 30px; box-shadow: var(--shadow-md); }
   .oq-panel__head { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
   .oq-panel__rule { width: 3px; height: 22px; background: var(--gold-rule); border-radius: 2px; flex: none; }
   .oq-panel__title { font-family: var(--font-display); font-weight: var(--fw-black); text-transform: uppercase;
     letter-spacing: var(--ls-display); font-size: 22px; color: var(--text-on-dark); margin: 0; line-height: 1; }
-
-  .oq-sum { margin: 0 0 22px; padding: 0 0 20px; border-bottom: 1px solid var(--border-on-dark); display: grid; gap: 10px; }
-  .oq-sum__row { display: flex; align-items: baseline; justify-content: space-between; }
-  .oq-sum__row dt { font-family: var(--font-subhead); font-weight: 600; font-size: 13px; color: var(--text-on-dark-muted); }
-  .oq-sum__row dd { margin: 0; font-family: var(--font-display); font-weight: var(--fw-black); font-size: 22px;
-    color: var(--accent); line-height: 1; letter-spacing: var(--ls-display); }
 
   .oq-form { display: grid; gap: 14px; }
   .oq-form__row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -414,7 +489,7 @@ import '../styles/home.css';
   .oq-empty .ss-btn { margin-top: 6px; }
 
   /* ---------- sucesso ---------- */
-  .oq-success { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; text-align: center;
+  .oq-success { display: flex; flex-direction: column; align-items: center; text-align: center;
     gap: 18px; padding: 72px 24px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
     background: var(--surface-card); box-shadow: var(--shadow-sm); }
   .oq-success__ring { width: 84px; height: 84px; border-radius: var(--radius-pill); display: grid; place-items: center;
@@ -428,8 +503,6 @@ import '../styles/home.css';
 
   /* ---------- responsivo ---------- */
   @media (max-width: 900px) {
-    .oq-grid { grid-template-columns: 1fr; }
-    .oq-panel { position: static; }
     .oq-steps { grid-template-columns: 1fr; gap: 10px; }
   }
   @media (max-width: 520px) {
@@ -437,6 +510,9 @@ import '../styles/home.css';
     .oq-item__controls { grid-column: 1 / -1; justify-content: flex-start; }
     .oq-item__thumb { width: 64px; height: 64px; }
     .oq-form__row { grid-template-columns: 1fr; }
+    .oq-panel { padding: 22px; }
+    .oq-nav { flex-direction: column-reverse; align-items: stretch; }
+    .oq-nav [data-oq-next] { max-width: none; margin-left: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
     .oq-qty button, .oq-remove, .ss-btn { transition: none; }

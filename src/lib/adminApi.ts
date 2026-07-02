@@ -190,10 +190,30 @@ export type NovoUsuario = {
   permissoes: PermKey[];
 };
 
+/** Libera um e-mail preso por LOGIN ÓRFÃO (auth.users sem perfil). Devolve true se liberou. */
+export async function liberarEmailOrfao(email: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('liberar_email_orfao', { alvo: email.trim() });
+  if (error) throw new Error(error.message);
+  return !!data;
+}
+
+function signUpOnce(email: string, password: string) {
+  return supabaseSignupClient().auth.signUp({ email, password });
+}
+
+const RE_JA_EXISTE = /already registered|already been registered|user.*exists/i;
+
 /** Cria o login (signUp em cliente isolado) e grava o perfil com a sessão do admin. */
 export async function createUsuario(input: NovoUsuario): Promise<void> {
-  const tmp = supabaseSignupClient();
-  const { data, error } = await tmp.auth.signUp({ email: input.email.trim(), password: input.password });
+  const email = input.email.trim();
+  let { data, error } = await signUpOnce(email, input.password);
+
+  // e-mail "já existe": se for só um login órfão (sem perfil), libera e tenta de novo
+  if (error && RE_JA_EXISTE.test(error.message)) {
+    const liberou = await liberarEmailOrfao(email).catch(() => false);
+    if (!liberou) throw new Error('Esse e-mail já pertence a um usuário da lista. Remova-o antes de recriar.');
+    ({ data, error } = await signUpOnce(email, input.password));
+  }
   if (error) throw new Error(traduzCadastroErro(error.message));
   const uid = data.user?.id;
   if (!uid) throw new Error('Não foi possível criar o login (verifique se o cadastro está liberado no Supabase).');
@@ -217,6 +237,12 @@ export async function updatePerfil(
   const patch = { ...data };
   if (patch.papel === 'admin') patch.permissoes = [];
   return check(await supabase.from('perfis').update(patch).eq('id', id).select().single());
+}
+
+/** Remove o usuário DE VEZ (login em auth.users + perfil pelo cascade). Via RPC segura. */
+export async function removerUsuario(id: string): Promise<void> {
+  const { error } = await supabase.rpc('remover_usuario', { uid: id });
+  if (error) throw new Error(error.message);
 }
 
 /* ---------- configurações do site (singleton id=1) ---------- */
