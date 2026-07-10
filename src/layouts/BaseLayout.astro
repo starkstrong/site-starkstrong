@@ -7,11 +7,31 @@ import OrcamentoDrawer from '../components/OrcamentoDrawer.astro';
 interface Props {
   title?: string;
   description?: string;
+  /* SEO opcional (páginas que não passam nada continuam iguais) */
+  canonical?: string;      // caminho ("/blog/post") ou URL absoluta
+  ogType?: string;         // "website" | "article"
+  ogImage?: string;        // caminho ou URL absoluta
+  article?: {              // meta tags de artigo (blog)
+    publishedTime: string;
+    modifiedTime?: string;
+    author?: string;
+    section?: string;
+    tags?: string[];
+  };
 }
 const {
   title = 'Stark Strong — Equipamentos de musculação profissional',
   description = 'Equipamentos de musculação profissional. Biomecânica precisa, durabilidade superior e design premium. Monte seu orçamento — sem compromisso.',
+  canonical,
+  ogType = 'website',
+  ogImage,
+  article,
 } = Astro.props;
+
+const site = Astro.site?.href?.replace(/\/$/, '') ?? 'https://starkstrong.com.br';
+const abs = (p?: string) => (p ? (p.startsWith('http') ? p : site + p) : undefined);
+const canonicalUrl = abs(canonical);
+const ogImageUrl = abs(ogImage) ?? abs('/assets/photo-gym-dark.png');
 ---
 <!doctype html>
 <html lang="pt-BR">
@@ -24,6 +44,24 @@ const {
     <link rel="preload" href="/fonts/inter-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    <meta property="og:site_name" content="Stark Strong" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+    <meta property="og:image" content={ogImageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    {article && <meta property="article:published_time" content={article.publishedTime} />}
+    {article?.modifiedTime && <meta property="article:modified_time" content={article.modifiedTime} />}
+    {article?.author && <meta property="article:author" content={article.author} />}
+    {article?.section && <meta property="article:section" content={article.section} />}
+    {article?.tags?.map((t) => <meta property="article:tag" content={t} />)}
+    <slot name="head" />
     <script is:inline>
       /* Reveal no scroll. Só liga o movimento quando o usuário aceita.
          Sem JS / movimento reduzido / sem IntersectionObserver => tudo visível. */

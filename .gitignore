@@ -20,3 +20,5 @@ _design-claude/
 _uploads/
 # artefatos de ferramentas locais
 .impeccable/
+# supabase cli temp
+supabase/.temp/

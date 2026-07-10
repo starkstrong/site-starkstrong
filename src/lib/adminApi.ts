@@ -2,9 +2,9 @@
    Usa o cliente anon (supabase). Após o login, o token de sessão acompanha
    cada request e as policies RLS de "authenticated" liberam a escrita. */
 import { supabase, supabaseSignupClient } from './supabase';
-import type { Produto, Categoria, ProdutoImagem, Banner, BannerLinhaTitulo, BannerTipo, BannerLargura, Perfil, Papel, PermKey, Config, Orcamento, OrcamentoItem, OrcamentoEvento, OrcamentoStatus } from './supabase';
+import type { Produto, Categoria, ProdutoImagem, Banner, BannerLinhaTitulo, BannerTipo, BannerLargura, Perfil, Papel, PermKey, Config, Orcamento, OrcamentoItem, OrcamentoEvento, OrcamentoStatus, Post, PostCategoria } from './supabase';
 
-export type { Produto, Categoria, ProdutoImagem, Banner, BannerLinhaTitulo, BannerTipo, BannerLargura, Perfil, Papel, PermKey, Config, Orcamento, OrcamentoItem, OrcamentoEvento, OrcamentoStatus };
+export type { Produto, Categoria, ProdutoImagem, Banner, BannerLinhaTitulo, BannerTipo, BannerLargura, Perfil, Papel, PermKey, Config, Orcamento, OrcamentoItem, OrcamentoEvento, OrcamentoStatus, Post, PostCategoria };
 
 /* ---------- helpers ---------- */
 export function slugify(s: string): string {
@@ -22,12 +22,13 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
 
 /* ---------- contadores (dashboard) ---------- */
 export async function getCounts() {
-  const [prodAll, prodAtivos, prodDestaque, cats, bannersAtivos] = await Promise.all([
+  const [prodAll, prodAtivos, prodDestaque, cats, bannersAtivos, postsAll] = await Promise.all([
     supabase.from('produtos').select('id', { count: 'exact', head: true }),
     supabase.from('produtos').select('id', { count: 'exact', head: true }).eq('ativo', true),
     supabase.from('produtos').select('id', { count: 'exact', head: true }).eq('destaque', true),
     supabase.from('categorias').select('id', { count: 'exact', head: true }),
     supabase.from('banners').select('id', { count: 'exact', head: true }).eq('ativo', true),
+    supabase.from('posts').select('id', { count: 'exact', head: true }),
   ]);
   return {
     produtos: prodAll.count ?? 0,
@@ -35,6 +36,7 @@ export async function getCounts() {
     destaques: prodDestaque.count ?? 0,
     categorias: cats.count ?? 0,
     banners: bannersAtivos.count ?? 0,
+    posts: postsAll.count ?? 0,
   };
 }
 
@@ -117,6 +119,73 @@ export async function uploadImagem(file: File, bucket = 'produtos'): Promise<str
   if (error) throw new Error(error.message);
   const { data } = supabase.storage.from(bucket).getPublicUrl(path);
   return data.publicUrl;
+}
+
+/* ---------- blog: categorias de posts ---------- */
+export async function listPostCategorias(): Promise<PostCategoria[]> {
+  return check(await supabase.from('post_categorias').select('*').order('ordem').order('nome')) ?? [];
+}
+
+export async function createPostCategoria(data: { nome: string; slug?: string; descricao?: string | null; ordem?: number }): Promise<PostCategoria> {
+  const slug = data.slug?.trim() || slugify(data.nome);
+  return check(await supabase.from('post_categorias').insert({
+    nome: data.nome.trim(), slug, descricao: data.descricao?.trim() || null, ordem: data.ordem ?? 0,
+  }).select().single());
+}
+
+export async function updatePostCategoria(id: number, data: Partial<Pick<PostCategoria, 'nome' | 'slug' | 'descricao' | 'ordem'>>): Promise<PostCategoria> {
+  return check(await supabase.from('post_categorias').update(data).eq('id', id).select().single());
+}
+
+export async function deletePostCategoria(id: number) {
+  const { error } = await supabase.from('post_categorias').delete().eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+/* ---------- blog: posts ---------- */
+export type PostRow = Post & { post_categorias: { nome: string; slug: string } | null };
+
+export async function listPosts(): Promise<PostRow[]> {
+  return check(
+    await supabase.from('posts').select('*, post_categorias(nome,slug)')
+      .order('published_at', { ascending: false, nullsFirst: true })
+      .order('id', { ascending: false }),
+  ) ?? [];
+}
+
+export async function getPost(id: number): Promise<Post> {
+  return check(await supabase.from('posts').select('*').eq('id', id).single());
+}
+
+export type PostInput = {
+  titulo: string;
+  slug?: string;
+  resumo?: string | null;
+  conteudo?: string | null;
+  imagem_destaque?: string | null;
+  imagem_destaque_alt?: string | null;
+  categoria_id?: number | null;
+  autor?: string;
+  tags?: string[];
+  meta_title?: string | null;
+  meta_description?: string | null;
+  publicado?: boolean;
+  destaque?: boolean;
+  published_at?: string | null;
+};
+
+export async function createPost(input: PostInput): Promise<Post> {
+  const slug = input.slug?.trim() || slugify(input.titulo);
+  return check(await supabase.from('posts').insert({ ...input, slug }).select().single());
+}
+
+export async function updatePost(id: number, input: Partial<PostInput>): Promise<Post> {
+  return check(await supabase.from('posts').update({ ...input, updated_at: new Date().toISOString() }).eq('id', id).select().single());
+}
+
+export async function deletePost(id: number) {
+  const { error } = await supabase.from('posts').delete().eq('id', id);
+  if (error) throw new Error(error.message);
 }
 
 /* ---------- banners (carrossel da home) ---------- */

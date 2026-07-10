@@ -1,0 +1,117 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TopBar from '../../components/home/TopBar.astro';
+import Header from '../../components/home/Header.astro';
+import CategoryNav from '../../components/home/CategoryNav.astro';
+import StoreFooter from '../../components/home/StoreFooter.astro';
+import Icon from '../../components/core/Icon.astro';
+import { getPosts } from '../../lib/blog';
+import { preferWebp } from '../../lib/img';
+import '../../styles/home.css';
+import '../../styles/blog.css';
+
+/* Índice de busca embutido — a filtragem roda no navegador (site estático). */
+const posts = await getPosts();
+const index = posts.map((p) => ({
+  u: p.url,
+  t: p.title,
+  e: p.excerpt,
+  c: p.category?.nome ?? '',
+  g: p.tags.join(' '),
+  i: preferWebp(p.img),
+  a: p.imgAlt,
+  d: p.dateBR,
+  m: p.readingMin,
+}));
+---
+<BaseLayout title="Buscar no blog — Stark Strong" description="Busque artigos no blog da Stark Strong." canonical="/blog/busca">
+  <meta slot="head" name="robots" content="noindex, follow" />
+  <TopBar />
+  <Header />
+  <CategoryNav />
+
+  <main class="hm-section" style="padding-top:0">
+    <nav class="bl-crumbs" aria-label="Você está em">
+      <a href="/">Início</a>
+      <Icon name="chevron-right" size={13} />
+      <a href="/blog">Blog</a>
+      <Icon name="chevron-right" size={13} />
+      <span aria-current="page">Busca</span>
+    </nav>
+
+    <header class="bl-pagehead" style="padding-top:8px">
+      <p class="u-overline">Busca</p>
+      <h1 class="bl-pagehead__title">BUSCAR <span>NO BLOG</span></h1>
+    </header>
+
+    <div class="bl-tools">
+      <form class="bl-search" action="/blog/busca" method="get" role="search" style="flex:1;max-width:520px" data-form>
+        <input type="search" name="q" placeholder="Digite o que procura…" aria-label="Buscar no blog" data-q autofocus />
+        <button type="submit" aria-label="Buscar"><Icon name="search" size={17} /></button>
+      </form>
+    </div>
+
+    <p class="bl-pagehead__desc" data-status style="margin-bottom:26px"></p>
+
+    <div class="bl-grid" data-results></div>
+
+    <div class="bl-empty" data-empty hidden>
+      <b>Nada encontrado</b>
+      Tente outra palavra ou veja <a href="/blog">todos os artigos</a>.
+    </div>
+  </main>
+
+  <StoreFooter />
+
+  <script type="application/json" id="bl-search-data" set:html={JSON.stringify(index)} />
+  <script>
+    type Item = { u: string; t: string; e: string; c: string; g: string; i: string; a: string; d: string; m: number };
+    const ITEMS: Item[] = JSON.parse(document.getElementById('bl-search-data')?.textContent || '[]');
+    const resultsEl = document.querySelector('[data-results]') as HTMLElement;
+    const emptyEl = document.querySelector('[data-empty]') as HTMLElement;
+    const statusEl = document.querySelector('[data-status]') as HTMLElement;
+    const input = document.querySelector('[data-q]') as HTMLInputElement;
+    const form = document.querySelector('[data-form]') as HTMLFormElement;
+
+    const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+    function card(p: Item) {
+      return `<a class="bl-card" href="${esc(p.u)}">
+        <div class="bl-card__img">
+          <img src="${esc(p.i)}" alt="${esc(p.a)}" loading="lazy" />
+          ${p.c ? `<span class="bl-card__cat">${esc(p.c)}</span>` : ''}
+        </div>
+        <div class="bl-card__body">
+          <p class="bl-card__meta">${esc(p.d)} · ${p.m} min</p>
+          <h2 class="bl-card__title">${esc(p.t)}</h2>
+          <p class="bl-card__excerpt">${esc(p.e)}</p>
+          <span class="bl-card__more">Ler artigo ↗</span>
+        </div>
+      </a>`;
+    }
+
+    function buscar(raw: string) {
+      const q = norm(raw.trim());
+      const hits = q
+        ? ITEMS.filter((p) => [p.t, p.e, p.c, p.g].some((v) => norm(v).includes(q)))
+        : ITEMS;
+      resultsEl.innerHTML = hits.map(card).join('');
+      emptyEl.hidden = hits.length > 0;
+      statusEl.textContent = q
+        ? `${hits.length} resultado${hits.length === 1 ? '' : 's'} para “${raw.trim()}”`
+        : `${ITEMS.length} artigo${ITEMS.length === 1 ? '' : 's'} no blog`;
+    }
+
+    const inicial = new URLSearchParams(location.search).get('q') || '';
+    input.value = inicial;
+    buscar(inicial);
+
+    input.addEventListener('input', () => buscar(input.value));
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      buscar(input.value);
+      history.replaceState(null, '', input.value.trim() ? `/blog/busca?q=${encodeURIComponent(input.value.trim())}` : '/blog/busca');
+    });
+  </script>
+</BaseLayout>

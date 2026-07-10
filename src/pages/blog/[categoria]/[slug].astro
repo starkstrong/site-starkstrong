@@ -1,0 +1,19 @@
+---
+/* Rota /blog/[categoria]/[slug] — página de post categorizado. */
+import PostPage from '../../../components/blog/PostPage.astro';
+import { getPosts, type ViewPost } from '../../../lib/blog';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts
+    .filter((p) => p.category)
+    .map((p) => ({
+      params: { categoria: p.category!.slug, slug: p.slug },
+      props: { post: p },
+    }));
+}
+
+interface Props { post: ViewPost; }
+const { post } = Astro.props;
+---
+<PostPage post={post} />

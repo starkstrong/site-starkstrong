@@ -25,7 +25,7 @@ export function supabaseAdmin() {
 
 // ---- Tipos de usuário/permissão ----
 export type Papel = 'admin' | 'editor';
-export type PermKey = 'banners' | 'produtos' | 'categorias' | 'usuarios' | 'config' | 'orcamentos';
+export type PermKey = 'banners' | 'produtos' | 'categorias' | 'usuarios' | 'config' | 'orcamentos' | 'posts';
 
 export type Perfil = {
   id: string;
@@ -117,6 +117,36 @@ export type Orcamento = {
   observacoes: string | null;
   status: OrcamentoStatus;
   notas: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+// ---- Blog ----
+export type PostCategoria = {
+  id: number;
+  nome: string;
+  slug: string;
+  descricao: string | null;
+  ordem: number;
+  created_at: string;
+};
+
+export type Post = {
+  id: number;
+  titulo: string;
+  slug: string;
+  resumo: string | null;
+  conteudo: string | null;            // HTML do corpo
+  imagem_destaque: string | null;
+  imagem_destaque_alt: string | null;
+  categoria_id: number | null;
+  autor: string;
+  tags: string[];
+  meta_title: string | null;
+  meta_description: string | null;
+  publicado: boolean;
+  destaque: boolean;
+  published_at: string | null;
   created_at: string;
   updated_at: string;
 };

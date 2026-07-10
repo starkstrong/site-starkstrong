@@ -1,0 +1,22 @@
+---
+/* Rota /blog/[slug] — serve dois casos:
+   · slug de CATEGORIA  -> listagem da categoria (/blog/guias-de-compra)
+   · slug de POST sem categoria -> página do post (/blog/meu-post)
+   Posts com categoria vivem em /blog/[categoria]/[slug]. */
+import PostPage from '../../components/blog/PostPage.astro';
+import CategoryPage from '../../components/blog/CategoryPage.astro';
+import { getPosts, getPostCategories, type ViewPost, type ViewPostCategory } from '../../lib/blog';
+
+export async function getStaticPaths() {
+  const [cats, posts] = await Promise.all([getPostCategories(), getPosts()]);
+  const catPaths = cats.map((c) => ({ params: { slug: c.slug }, props: { cat: c, post: null } }));
+  const postPaths = posts
+    .filter((p) => !p.category)
+    .map((p) => ({ params: { slug: p.slug }, props: { cat: null, post: p } }));
+  return [...catPaths, ...postPaths];
+}
+
+interface Props { cat: ViewPostCategory | null; post: ViewPost | null; }
+const { cat, post } = Astro.props;
+---
+{post ? <PostPage post={post} /> : <CategoryPage cat={cat!} />}

@@ -2,35 +2,34 @@
 import Icon from '../core/Icon.astro';
 import Badge from '../core/Badge.astro';
 import Button from '../core/Button.astro';
-import Card from '../core/Card.astro';
+import { getLatestPosts } from '../../lib/blog';
+import { preferWebp } from '../../lib/img';
 
-const posts = [
-  ['Guia', '12 JUN 2025', 'Como escolher equipamentos para a sua academia', 'blog-01'],
-  ['Tecnologia', '03 JUN 2025', 'Biomecânica: por que o ângulo de 45° importa', 'blog-02'],
-  ['Manutenção', '21 MAI 2025', 'A rotina de cuidados que dobra a vida do equipamento', 'blog-03'],
-] as const;
+const posts = await getLatestPosts(3);
 ---
-<section class="hm-section" id="blog">
-  <div class="hm-sectionhead">
-    <div>
-      <p class="u-overline">Conteúdo</p>
-      <h2 class="hm-title">ÚLTIMAS <span>POSTAGENS</span></h2>
+{posts.length > 0 && (
+  <section class="hm-section" id="blog">
+    <div class="hm-sectionhead">
+      <div>
+        <p class="u-overline">Conteúdo</p>
+        <h2 class="hm-title">ÚLTIMAS <span>POSTAGENS</span></h2>
+      </div>
+      <Button as="a" href="/blog" variant="ghost" icon="arrow-right" iconRight>Ir para o blog</Button>
     </div>
-    <Button as="a" href="#blog" variant="ghost" icon="arrow-right" iconRight>Ir para o blog</Button>
-  </div>
-  <div class="hm-posts">
-    {posts.map(([cat, date, title, ph]) => (
-      <Card variant="default" interactive class="hm-post">
-        <div class="hm-post__img">
-          <span class="hm-post__ph">{ph}.jpg</span>
-          <span class="hm-post__cat"><Badge variant="ink">{cat}</Badge></span>
-        </div>
-        <div class="hm-post__body">
-          <p class="hm-post__date">{date}</p>
-          <h3 class="hm-post__title">{title}</h3>
-          <span class="hm-post__more">Ler artigo <Icon name="arrow-up-right" size={15} color="var(--accent)" /></span>
-        </div>
-      </Card>
-    ))}
-  </div>
-</section>
+    <div class="hm-posts">
+      {posts.map((p) => (
+        <a class="ss-card ss-card--interactive hm-post" href={p.url} style="text-decoration:none">
+          <div class="hm-post__img">
+            <img src={preferWebp(p.img)} alt={p.imgAlt} loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" />
+            {p.category && <span class="hm-post__cat"><Badge variant="ink">{p.category.nome}</Badge></span>}
+          </div>
+          <div class="hm-post__body">
+            <p class="hm-post__date">{p.dateBR}</p>
+            <h3 class="hm-post__title">{p.title}</h3>
+            <span class="hm-post__more">Ler artigo <Icon name="arrow-up-right" size={15} color="var(--accent)" /></span>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+)}

@@ -1,0 +1,290 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+---
+
+<AdminLayout title="Posts" active="posts">
+  <div class="adm-page">
+    <header class="adm-ph">
+      <div>
+        <p class="adm-ph__over">Blog</p>
+        <h1 class="adm-ph__title">Posts</h1>
+        <p class="adm-ph__desc">Escreva, edite e publique os artigos do blog.</p>
+      </div>
+      <span class="adm-ph__spacer"></span>
+      <a class="adm-btn adm-btn--primary adm-btn--md" href="/admin/posts/editar">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        Novo post
+      </a>
+    </header>
+
+    <!-- Abas: Posts | Categorias -->
+    <div class="adm-blogtabs" role="tablist" aria-label="Seções do blog">
+      <button type="button" class="adm-blogtabs__tab is-active" data-tab-btn="posts" role="tab" aria-selected="true">Posts</button>
+      <button type="button" class="adm-blogtabs__tab" data-tab-btn="cats" role="tab" aria-selected="false">Categorias</button>
+    </div>
+
+    <div class="adm-msg adm-msg--err" data-err hidden></div>
+    <div class="adm-msg adm-msg--ok" data-ok hidden></div>
+
+    <!-- ============ ABA POSTS ============ -->
+    <section data-tab="posts">
+      <div class="adm-toolbar">
+        <div class="adm-search">
+          <input class="adm-input" type="search" placeholder="Buscar por título, slug ou tag…" data-search />
+        </div>
+      </div>
+      <div data-list>
+        <div class="adm-loading">Carregando posts…</div>
+      </div>
+    </section>
+
+    <!-- ============ ABA CATEGORIAS ============ -->
+    <section data-tab="cats" hidden>
+      <form class="adm-card adm-card--sm adm-card-pad" data-novo style="margin-bottom:20px">
+        <h3 class="adm-card-h">Nova categoria de posts</h3>
+        <div style="display:grid;grid-template-columns:1.6fr 1.2fr 2fr .5fr auto;gap:12px;align-items:end">
+          <div class="adm-field">
+            <label class="adm-label" for="cat-nome">Nome *</label>
+            <input class="adm-input" id="cat-nome" name="nome" required placeholder="Ex.: Guias de Compra" />
+          </div>
+          <div class="adm-field">
+            <label class="adm-label" for="cat-slug">Slug</label>
+            <input class="adm-input" id="cat-slug" name="slug" placeholder="auto" />
+          </div>
+          <div class="adm-field">
+            <label class="adm-label" for="cat-desc">Descrição (SEO da página da categoria)</label>
+            <input class="adm-input" id="cat-desc" name="descricao" placeholder="Aparece na página da categoria e no Google" />
+          </div>
+          <div class="adm-field">
+            <label class="adm-label" for="cat-ordem">Ordem</label>
+            <input class="adm-input" id="cat-ordem" name="ordem" type="number" value="0" />
+          </div>
+          <button class="adm-btn adm-btn--primary adm-btn--md" type="submit">Adicionar</button>
+        </div>
+      </form>
+      <div data-cats-list>
+        <div class="adm-loading">Carregando categorias…</div>
+      </div>
+    </section>
+  </div>
+
+  <style>
+    .adm-blogtabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+    .adm-blogtabs__tab {
+      appearance: none; border: 0; background: transparent; cursor: pointer;
+      padding: 10px 16px; font-size: 13.5px; font-weight: 700; color: var(--muted);
+      border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .12s, border-color .12s;
+    }
+    .adm-blogtabs__tab:hover { color: var(--ink-3); }
+    .adm-blogtabs__tab.is-active { color: var(--brand-deep); border-bottom-color: var(--brand); }
+  </style>
+
+  <script>
+    import { guardAccess } from '../../../lib/adminAuth';
+    import {
+      listPosts, deletePost,
+      listPostCategorias, createPostCategoria, updatePostCategoria, deletePostCategoria,
+      slugify, type PostRow, type PostCategoria,
+    } from '../../../lib/adminApi';
+
+    const PLACEHOLDER = '/assets/photo-machine-hero.png';
+    const errEl = document.querySelector('[data-err]') as HTMLElement;
+    const okEl = document.querySelector('[data-ok]') as HTMLElement;
+    function showErr(m: string) { errEl.textContent = m; errEl.hidden = false; okEl.hidden = true; }
+    function showOk(m: string) { okEl.textContent = m; okEl.hidden = false; errEl.hidden = true; }
+    function esc(s: string) { return (s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!)); }
+
+    /* ---------- abas ---------- */
+    const tabBtns = Array.from(document.querySelectorAll('[data-tab-btn]')) as HTMLButtonElement[];
+    const tabPanes = Array.from(document.querySelectorAll('[data-tab]')) as HTMLElement[];
+    function setTab(name: string) {
+      tabBtns.forEach((b) => {
+        const on = b.dataset.tabBtn === name;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      tabPanes.forEach((p) => { p.hidden = p.dataset.tab !== name; });
+      history.replaceState(null, '', name === 'cats' ? '/admin/posts?tab=categorias' : '/admin/posts');
+    }
+    tabBtns.forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tabBtn!)));
+    if (new URLSearchParams(location.search).get('tab') === 'categorias') setTab('cats');
+
+    /* ---------- posts ---------- */
+    const listEl = document.querySelector('[data-list]') as HTMLElement;
+    const searchEl = document.querySelector('[data-search]') as HTMLInputElement;
+    let posts: PostRow[] = [];
+
+    const fmtData = (iso: string | null) =>
+      iso ? new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+
+    function statusPill(p: PostRow) {
+      const pub = p.publicado
+        ? `<span class="adm-pill adm-pill--on"><span class="adm-pill__dot"></span>Publicado</span>`
+        : `<span class="adm-pill adm-pill--off"><span class="adm-pill__dot"></span>Rascunho</span>`;
+      const dest = p.destaque ? `<span class="adm-pill adm-pill--gold"><span class="adm-pill__dot"></span>Destaque</span>` : '';
+      return pub + dest;
+    }
+
+    function renderPosts(rows: PostRow[]) {
+      if (!rows.length) {
+        listEl.innerHTML = `<div class="adm-table"><div class="adm-empty"><div class="adm-empty__t">Nenhum post encontrado</div>Escreva o primeiro artigo do blog.</div></div>`;
+        return;
+      }
+      const cols = 'grid-template-columns:2.6fr 1fr 1.2fr .9fr 92px';
+      const head = `<div class="adm-table__head" style="${cols}"><span>Post</span><span>Categoria</span><span>Status</span><span>Publicação</span><span></span></div>`;
+      const body = rows.map((p) => {
+        const img = esc(p.imagem_destaque || PLACEHOLDER);
+        const path = p.post_categorias ? `/blog/${p.post_categorias.slug}/${p.slug}` : `/blog/${p.slug}`;
+        return `<div class="adm-table__row" style="${cols}">
+          <div class="adm-table__id">
+            <img class="adm-table__thumb" src="${img}" alt="" loading="lazy" onerror="this.src='${PLACEHOLDER}'" />
+            <div style="min-width:0">
+              <div class="adm-table__main">${esc(p.titulo)}</div>
+              <div class="adm-table__sub">${esc(path)}</div>
+            </div>
+          </div>
+          <span class="adm-table__cell">${esc(p.post_categorias?.nome || '—')}</span>
+          <span style="display:flex;gap:6px;flex-wrap:wrap">${statusPill(p)}</span>
+          <span class="adm-table__cell">${fmtData(p.published_at)}</span>
+          <span style="display:flex;gap:6px;justify-content:flex-end;align-items:center">
+            <a class="adm-btn adm-btn--ghost adm-btn--sm" href="/admin/posts/editar?id=${p.id}">Editar</a>
+            <button class="adm-btn adm-btn--icon" data-del="${p.id}" data-titulo="${esc(p.titulo)}" title="Excluir">✕</button>
+          </span>
+        </div>`;
+      }).join('');
+      listEl.innerHTML = `<div class="adm-table">${head}${body}</div>`;
+    }
+
+    function aplicarBusca() {
+      const q = searchEl.value.trim().toLowerCase();
+      if (!q) return renderPosts(posts);
+      renderPosts(posts.filter((p) =>
+        [p.titulo, p.slug, (p.tags || []).join(' ')].some((v) => (v || '').toLowerCase().includes(q))
+      ));
+    }
+    searchEl.addEventListener('input', aplicarBusca);
+
+    listEl.addEventListener('click', async (e) => {
+      const btn = (e.target as HTMLElement).closest('[data-del]') as HTMLElement | null;
+      if (!btn) return;
+      if (!confirm(`Excluir o post "${btn.dataset.titulo}"? Esta ação não pode ser desfeita.`)) return;
+      const id = Number(btn.dataset.del);
+      try {
+        await deletePost(id);
+        posts = posts.filter((p) => p.id !== id);
+        aplicarBusca();
+        showOk('Post excluído.');
+      } catch (ex) { showErr(ex instanceof Error ? ex.message : 'Falha ao excluir.'); }
+    });
+
+    /* ---------- categorias ---------- */
+    const catsEl = document.querySelector('[data-cats-list]') as HTMLElement;
+    const formNovo = document.querySelector('[data-novo]') as HTMLFormElement;
+    let cats: PostCategoria[] = [];
+
+    const COLS = 'grid-template-columns:1.5fr 1.2fr 2fr .5fr 160px';
+    function renderCats() {
+      if (!cats.length) {
+        catsEl.innerHTML = `<div class="adm-table"><div class="adm-empty"><div class="adm-empty__t">Nenhuma categoria</div>Adicione a primeira acima.</div></div>`;
+        return;
+      }
+      const head = `<div class="adm-table__head" style="${COLS}"><span>Nome</span><span>Slug</span><span>Descrição</span><span>Ordem</span><span></span></div>`;
+      const rows = cats.map((c) => `
+        <div class="adm-table__row" style="${COLS}" data-row="${c.id}">
+          <span class="adm-table__main">${esc(c.nome)}</span>
+          <span class="adm-table__cell adm-table__cell--mono">/blog/${esc(c.slug)}</span>
+          <span class="adm-table__cell" style="white-space:normal">${esc(c.descricao || '—')}</span>
+          <span class="adm-table__cell">${c.ordem}</span>
+          <span style="display:flex;gap:6px;justify-content:flex-end">
+            <button class="adm-btn adm-btn--ghost adm-btn--sm" data-edit="${c.id}">Editar</button>
+            <button class="adm-btn adm-btn--icon" data-cat-del="${c.id}" data-nome="${esc(c.nome)}">✕</button>
+          </span>
+        </div>`).join('');
+      catsEl.innerHTML = `<div class="adm-table">${head}${rows}</div>`;
+    }
+
+    function editRow(c: PostCategoria) {
+      const row = catsEl.querySelector(`[data-row="${c.id}"]`) as HTMLElement;
+      row.innerHTML = `
+        <input class="adm-input" data-e-nome value="${esc(c.nome)}" />
+        <input class="adm-input" data-e-slug value="${esc(c.slug)}" />
+        <input class="adm-input" data-e-desc value="${esc(c.descricao || '')}" />
+        <input class="adm-input" data-e-ordem type="number" value="${c.ordem}" style="width:66px" />
+        <span style="display:flex;gap:6px;justify-content:flex-end">
+          <button class="adm-btn adm-btn--primary adm-btn--sm" data-save="${c.id}">Salvar</button>
+          <button class="adm-btn adm-btn--ghost adm-btn--sm" data-cancel>Cancelar</button>
+        </span>`;
+    }
+
+    catsEl.addEventListener('click', async (e) => {
+      const t = e.target as HTMLElement;
+      const editBtn = t.closest('[data-edit]') as HTMLElement | null;
+      const saveBtn = t.closest('[data-save]') as HTMLElement | null;
+      const cancelBtn = t.closest('[data-cancel]') as HTMLElement | null;
+      const delBtn = t.closest('[data-cat-del]') as HTMLElement | null;
+
+      if (editBtn) {
+        const c = cats.find((x) => x.id === Number(editBtn.dataset.edit));
+        if (c) editRow(c);
+      } else if (cancelBtn) {
+        renderCats();
+      } else if (saveBtn) {
+        const id = Number(saveBtn.dataset.save);
+        const row = catsEl.querySelector(`[data-row="${id}"]`) as HTMLElement;
+        const nome = (row.querySelector('[data-e-nome]') as HTMLInputElement).value.trim();
+        const slug = (row.querySelector('[data-e-slug]') as HTMLInputElement).value.trim() || slugify(nome);
+        const descricao = (row.querySelector('[data-e-desc]') as HTMLInputElement).value.trim() || null;
+        const ordem = Number((row.querySelector('[data-e-ordem]') as HTMLInputElement).value) || 0;
+        if (!nome) return showErr('Informe o nome.');
+        try {
+          const upd = await updatePostCategoria(id, { nome, slug, descricao, ordem });
+          cats = cats.map((x) => (x.id === id ? upd : x)).sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome));
+          renderCats(); showOk('Categoria atualizada.');
+        } catch (ex) { showErr(ex instanceof Error ? ex.message : 'Falha ao salvar.'); }
+      } else if (delBtn) {
+        if (!confirm(`Excluir a categoria "${delBtn.dataset.nome}"? Os posts dela ficam sem categoria.`)) return;
+        const id = Number(delBtn.dataset.catDel);
+        try {
+          await deletePostCategoria(id);
+          cats = cats.filter((x) => x.id !== id);
+          renderCats(); showOk('Categoria excluída.');
+        } catch (ex) { showErr(ex instanceof Error ? ex.message : 'Falha ao excluir.'); }
+      }
+    });
+
+    formNovo.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(formNovo);
+      const nome = String(fd.get('nome')).trim();
+      if (!nome) return showErr('Informe o nome.');
+      try {
+        const nova = await createPostCategoria({
+          nome,
+          slug: String(fd.get('slug')).trim() || undefined,
+          descricao: String(fd.get('descricao')).trim() || null,
+          ordem: Number(fd.get('ordem')) || 0,
+        });
+        cats = [...cats, nova].sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome));
+        renderCats(); formNovo.reset();
+        (formNovo.elements.namedItem('ordem') as HTMLInputElement).value = '0';
+        showOk('Categoria adicionada.');
+      } catch (ex) {
+        const msg = ex instanceof Error ? ex.message : 'Falha ao adicionar.';
+        showErr(/duplicate|unique/i.test(msg) ? 'Já existe uma categoria com esse slug.' : msg);
+      }
+    });
+
+    (async () => {
+      await guardAccess('posts');
+      try {
+        [posts, cats] = await Promise.all([listPosts(), listPostCategorias()]);
+        renderPosts(posts);
+        renderCats();
+      } catch (ex) {
+        listEl.innerHTML = '';
+        catsEl.innerHTML = '';
+        showErr(ex instanceof Error ? ex.message : 'Falha ao carregar.');
+      }
+    })();
+  </script>
+</AdminLayout>

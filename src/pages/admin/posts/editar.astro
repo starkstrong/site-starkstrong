@@ -1,0 +1,503 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+---
+
+<AdminLayout title="Editar post" active="posts">
+  <div class="adm-page">
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px">
+      <a class="adm-btn adm-btn--ghost adm-btn--md" href="/admin/posts">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Posts
+      </a>
+      <span class="adm-ph__spacer"></span>
+      <a class="adm-btn adm-btn--ghost adm-btn--md" data-ver hidden target="_blank" rel="noopener">Ver no site</a>
+      <button class="adm-btn adm-btn--ghost adm-btn--md" type="button" data-cancel>Cancelar</button>
+      <button class="adm-btn adm-btn--primary adm-btn--md" type="submit" form="postForm" data-save>Salvar</button>
+    </div>
+
+    <div class="adm-msg adm-msg--err" data-err hidden></div>
+    <div class="adm-msg adm-msg--ok" data-ok hidden></div>
+
+    <form id="postForm" class="adm-form">
+      <!-- Coluna principal -->
+      <div class="adm-stack" style="min-width:0">
+        <div class="adm-card adm-card-pad adm-stack">
+          <div class="adm-field">
+            <input class="adm-input pe-title" id="titulo" name="titulo" required placeholder="Título do post" autocomplete="off" />
+          </div>
+          <div class="pe-permalink">
+            <span>Link:</span>
+            <span class="pe-permalink__base" data-permalink-base>starkstrong.com.br/blog/</span>
+            <input class="pe-permalink__slug" id="slug" name="slug" placeholder="slug-do-post" autocomplete="off" spellcheck="false" />
+          </div>
+          <div class="adm-field">
+            <label class="adm-label" for="resumo">Resumo (aparece nos cards e no Google se a meta description ficar vazia)</label>
+            <textarea class="adm-textarea" id="resumo" name="resumo" style="min-height:64px" placeholder="Duas ou três frases que resumem o artigo…"></textarea>
+          </div>
+        </div>
+
+        <!-- Editor de conteúdo -->
+        <div class="adm-card" style="overflow:hidden">
+          <div class="pe-toolbar" data-toolbar>
+            <button type="button" data-cmd="bold" title="Negrito (Ctrl+B)"><b>B</b></button>
+            <button type="button" data-cmd="italic" title="Itálico (Ctrl+I)"><i>I</i></button>
+            <span class="pe-toolbar__sep"></span>
+            <button type="button" data-block="h2" title="Título (H2)">H2</button>
+            <button type="button" data-block="h3" title="Subtítulo (H3)">H3</button>
+            <button type="button" data-block="p" title="Parágrafo">¶</button>
+            <span class="pe-toolbar__sep"></span>
+            <button type="button" data-cmd="insertUnorderedList" title="Lista">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            </button>
+            <button type="button" data-cmd="insertOrderedList" title="Lista numerada">1.</button>
+            <button type="button" data-block="blockquote" title="Citação">❝</button>
+            <span class="pe-toolbar__sep"></span>
+            <button type="button" data-link title="Inserir link">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            </button>
+            <label data-img-btn title="Inserir imagem no texto">
+              <input type="file" accept="image/*" hidden data-content-img />
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="m21 15-5-5L5 21"/></svg>
+            </label>
+            <span class="pe-toolbar__sep"></span>
+            <button type="button" data-cmd="removeFormat" title="Limpar formatação">Tx</button>
+          </div>
+          <div class="pe-editor" data-editor contenteditable="true" spellcheck="true" data-placeholder="Escreva o conteúdo do post aqui…"></div>
+        </div>
+      </div>
+
+      <!-- Trilha lateral -->
+      <div class="adm-form__rail">
+        <div class="adm-card adm-card--sm adm-card-pad">
+          <h3 class="adm-card-h">Publicação</h3>
+          <div class="adm-stack">
+            <label class="adm-switch">
+              <input type="checkbox" name="publicado" />
+              <span class="adm-switch__track"></span>
+              <span class="adm-switch__label">Publicado (visível no blog)</span>
+            </label>
+            <label class="adm-switch">
+              <input type="checkbox" name="destaque" />
+              <span class="adm-switch__track"></span>
+              <span class="adm-switch__label">Destaque na home do blog</span>
+            </label>
+            <div class="adm-field">
+              <label class="adm-label" for="published_at">Data de publicação</label>
+              <input class="adm-input" id="published_at" name="published_at" type="datetime-local" />
+              <p class="adm-help">Vazio: usa a data e hora de agora ao publicar.</p>
+            </div>
+            <div class="adm-field">
+              <label class="adm-label" for="autor">Autor</label>
+              <input class="adm-input" id="autor" name="autor" value="Equipe Stark Strong" />
+            </div>
+          </div>
+        </div>
+
+        <div class="adm-card adm-card--sm adm-card-pad">
+          <h3 class="adm-card-h">Categoria</h3>
+          <div class="adm-stack">
+            <div class="adm-field">
+              <select class="adm-select" id="categoria" name="categoria_id">
+                <option value="">Carregando…</option>
+              </select>
+            </div>
+            <div data-newcat hidden>
+              <div style="display:flex;gap:8px">
+                <input class="adm-input" data-newcat-nome placeholder="Nome da nova categoria" />
+                <button class="adm-btn adm-btn--primary adm-btn--sm" type="button" data-newcat-add>Criar</button>
+              </div>
+            </div>
+            <button class="adm-btn adm-btn--ghost adm-btn--sm" type="button" data-newcat-toggle>+ Nova categoria</button>
+          </div>
+        </div>
+
+        <div class="adm-card adm-card--sm adm-card-pad">
+          <h3 class="adm-card-h">Imagem destaque</h3>
+          <div class="adm-stack">
+            <div style="border:1px solid var(--line);border-radius:11px;overflow:hidden;aspect-ratio:16/9;background:#eef1f3">
+              <img data-main-preview src="/assets/photo-machine-hero.png" alt="" style="width:100%;height:100%;object-fit:cover" />
+            </div>
+            <input class="adm-input" name="imagem_destaque" data-main-input placeholder="/assets/arquivo.png ou URL" style="font-size:12px" />
+            <label class="adm-dropzone" style="padding:14px">
+              <input type="file" accept="image/*" hidden data-main-file />
+              <span class="adm-dropzone__t" data-main-status>Enviar imagem destaque</span>
+              <span class="adm-dropzone__d">PNG, JPG ou WebP · ideal 1200×675</span>
+            </label>
+            <div class="adm-field">
+              <label class="adm-label" for="img-alt">Texto alternativo (alt) — descreva a imagem</label>
+              <input class="adm-input" id="img-alt" name="imagem_destaque_alt" placeholder="Ex.: Academia equipada com máquinas profissionais" />
+            </div>
+          </div>
+        </div>
+
+        <div class="adm-card adm-card--sm adm-card-pad">
+          <h3 class="adm-card-h">Tags</h3>
+          <div class="adm-stack">
+            <div class="pe-tags" data-tags-box>
+              <input class="pe-tags__input" data-tags-input placeholder="Digite e aperte Enter" />
+            </div>
+            <p class="adm-help">Ajudam na busca do blog e nas meta keywords.</p>
+          </div>
+        </div>
+
+        <div class="adm-card adm-card--sm adm-card-pad">
+          <h3 class="adm-card-h">SEO</h3>
+          <div class="adm-stack">
+            <div class="adm-field">
+              <label class="adm-label" for="meta_title">Meta title <span class="adm-help" data-count-title>0/60</span></label>
+              <input class="adm-input" id="meta_title" name="meta_title" maxlength="70" placeholder="Vazio: usa o título do post" />
+            </div>
+            <div class="adm-field">
+              <label class="adm-label" for="meta_description">Meta description <span class="adm-help" data-count-desc>0/160</span></label>
+              <textarea class="adm-textarea" id="meta_description" name="meta_description" maxlength="180" style="min-height:72px" placeholder="Vazio: usa o resumo"></textarea>
+            </div>
+            <div class="pe-serp">
+              <p class="pe-serp__h">Prévia no Google</p>
+              <p class="pe-serp__url">starkstrong.com.br › blog › <span data-serp-slug>slug-do-post</span></p>
+              <p class="pe-serp__title" data-serp-title>Título do post — Stark Strong</p>
+              <p class="pe-serp__desc" data-serp-desc>A meta description aparece aqui…</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <style>
+    .pe-title {
+      font-size: 24px !important; font-weight: 800; padding: 14px 16px !important;
+    }
+    .pe-permalink {
+      display: flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .pe-permalink__base { color: var(--muted-2); }
+    .pe-permalink__slug {
+      flex: 1; min-width: 160px; border: 0; border-bottom: 1px dashed var(--line-input);
+      background: transparent; font: inherit; color: var(--brand-deep); font-weight: 700; padding: 2px 0;
+    }
+    .pe-permalink__slug:focus { outline: none; border-bottom-color: var(--brand); }
+
+    .pe-toolbar {
+      display: flex; align-items: center; gap: 2px; flex-wrap: wrap;
+      padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--bg-soft);
+      position: sticky; top: 0; z-index: 2;
+    }
+    .pe-toolbar button, .pe-toolbar label[data-img-btn] {
+      display: grid; place-items: center; min-width: 32px; height: 30px; padding: 0 7px;
+      border: 0; border-radius: 7px; background: transparent; color: var(--ink-3);
+      font-size: 13px; font-weight: 700; cursor: pointer; transition: background .12s, color .12s;
+    }
+    .pe-toolbar button:hover, .pe-toolbar label[data-img-btn]:hover { background: var(--surface); color: var(--brand-deep); }
+    .pe-toolbar__sep { width: 1px; height: 18px; background: var(--line); margin: 0 5px; }
+
+    .pe-editor {
+      min-height: 420px; padding: 22px 24px; outline: none;
+      font-size: 15px; line-height: 1.75; color: var(--ink);
+    }
+    .pe-editor:empty::before { content: attr(data-placeholder); color: var(--muted-2); }
+    .pe-editor h2 { font-size: 22px; font-weight: 800; margin: 22px 0 10px; line-height: 1.25; }
+    .pe-editor h3 { font-size: 17px; font-weight: 800; margin: 18px 0 8px; }
+    .pe-editor p { margin: 0 0 12px; }
+    .pe-editor ul, .pe-editor ol { margin: 0 0 12px; padding-left: 24px; }
+    .pe-editor li { margin-bottom: 5px; }
+    .pe-editor blockquote {
+      margin: 14px 0; padding: 10px 16px; border-left: 3px solid var(--brand);
+      background: var(--brand-soft); border-radius: 0 9px 9px 0; font-style: italic;
+    }
+    .pe-editor a { color: var(--brand-deep); text-decoration: underline; }
+    .pe-editor img { max-width: 100%; height: auto; border-radius: 10px; margin: 10px 0; }
+
+    .pe-tags {
+      display: flex; flex-wrap: wrap; gap: 6px; padding: 8px;
+      border: 1px solid var(--line-input); border-radius: 10px; background: var(--surface);
+    }
+    .pe-tags__chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 10px;
+      background: var(--brand-tint); color: var(--brand-deep); border-radius: 999px;
+      font-size: 12px; font-weight: 700;
+    }
+    .pe-tags__chip button { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 12px; padding: 0; line-height: 1; }
+    .pe-tags__input { flex: 1; min-width: 120px; border: 0; background: transparent; font: inherit; font-size: 13px; padding: 4px; outline: none; }
+
+    .pe-serp { border: 1px solid var(--line); border-radius: 11px; padding: 12px 14px; background: var(--surface); }
+    .pe-serp__h { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--muted-2); margin: 0 0 8px; }
+    .pe-serp__url { font-size: 12px; color: #202124; margin: 0 0 2px; }
+    .pe-serp__title { font-size: 16px; color: #1a0dab; margin: 0 0 2px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+    .pe-serp__desc { font-size: 12.5px; color: #4d5156; margin: 0; line-height: 1.5; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  </style>
+
+  <script>
+    import { guardAccess } from '../../../lib/adminAuth';
+    import {
+      getPost, createPost, updatePost,
+      listPostCategorias, createPostCategoria,
+      uploadImagem, slugify, type PostCategoria,
+    } from '../../../lib/adminApi';
+
+    const PLACEHOLDER = '/assets/photo-machine-hero.png';
+    const params = new URLSearchParams(location.search);
+    let id = params.get('id') ? Number(params.get('id')) : null;
+
+    const $ = (s: string) => document.querySelector(s) as HTMLElement;
+    const form = document.getElementById('postForm') as HTMLFormElement;
+    const errEl = $('[data-err]'), okEl = $('[data-ok]');
+    const saveBtn = $('[data-save]') as HTMLButtonElement;
+    const verBtn = $('[data-ver]') as HTMLAnchorElement;
+
+    function showErr(msg: string) { errEl.textContent = msg; errEl.hidden = false; okEl.hidden = true; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    function showOk(msg: string) { okEl.textContent = msg; okEl.hidden = false; errEl.hidden = true; }
+    function field(name: string) { return form.elements.namedItem(name) as HTMLInputElement; }
+
+    /* categorias (declaradas cedo: a prévia SERP usa a categoria no caminho) */
+    const sel = field('categoria_id') as unknown as HTMLSelectElement;
+    let cats: PostCategoria[] = [];
+
+    /* ---------- slug automático + prévia SERP ---------- */
+    let slugTocado = false;
+    const serpSlug = $('[data-serp-slug]'), serpTitle = $('[data-serp-title]'), serpDesc = $('[data-serp-desc]');
+    const countTitle = $('[data-count-title]'), countDesc = $('[data-count-desc]');
+
+    /** Slug da categoria selecionada ('' se sem categoria). */
+    function catSlugAtual(): string {
+      const c = cats.find((x) => String(x.id) === sel.value);
+      return c ? c.slug : '';
+    }
+    /** Caminho público do post com a categoria atual. */
+    function postPath(slug: string): string {
+      const cs = catSlugAtual();
+      return cs ? `/blog/${cs}/${slug}` : `/blog/${slug}`;
+    }
+
+    function atualizarSerp() {
+      const t = field('meta_title').value.trim() || field('titulo').value.trim() || 'Título do post';
+      const d = (form.elements.namedItem('meta_description') as HTMLTextAreaElement).value.trim()
+        || (form.elements.namedItem('resumo') as HTMLTextAreaElement).value.trim()
+        || 'A meta description aparece aqui…';
+      serpTitle.textContent = `${t} — Stark Strong`;
+      serpDesc.textContent = d;
+      const cs = catSlugAtual();
+      serpSlug.textContent = (cs ? cs + ' › ' : '') + (field('slug').value.trim() || 'slug-do-post');
+      const base = document.querySelector('[data-permalink-base]');
+      if (base) base.textContent = `starkstrong.com.br/blog/${cs ? cs + '/' : ''}`;
+      countTitle.textContent = `${field('meta_title').value.length}/60`;
+      (countTitle as HTMLElement).style.color = field('meta_title').value.length > 60 ? '#c0392b' : '';
+      const dl = (form.elements.namedItem('meta_description') as HTMLTextAreaElement).value.length;
+      countDesc.textContent = `${dl}/160`;
+      (countDesc as HTMLElement).style.color = dl > 160 ? '#c0392b' : '';
+    }
+
+    field('slug').addEventListener('input', () => { slugTocado = true; atualizarSerp(); });
+    field('titulo').addEventListener('input', () => {
+      if (!slugTocado) field('slug').value = slugify(field('titulo').value);
+      atualizarSerp();
+    });
+    ['meta_title', 'meta_description', 'resumo'].forEach((n) =>
+      (form.elements.namedItem(n) as HTMLElement).addEventListener('input', atualizarSerp));
+    atualizarSerp();
+
+    /* ---------- editor de conteúdo ---------- */
+    const editor = $('[data-editor]') as HTMLElement;
+    const toolbar = $('[data-toolbar]') as HTMLElement;
+
+    toolbar.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null;
+      if (!btn) return;
+      e.preventDefault();
+      editor.focus();
+      if (btn.dataset.cmd) document.execCommand(btn.dataset.cmd, false);
+      else if (btn.dataset.block) document.execCommand('formatBlock', false, btn.dataset.block);
+      else if (btn.hasAttribute('data-link')) {
+        const url = prompt('Endereço do link (URL):', 'https://');
+        if (url && url !== 'https://') document.execCommand('createLink', false, url);
+      }
+    });
+
+    // cola sempre como texto simples estruturado (evita lixo de Word/Docs)
+    editor.addEventListener('paste', (e) => {
+      e.preventDefault();
+      const text = e.clipboardData?.getData('text/plain') ?? '';
+      const html = text.split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+      document.execCommand('insertHTML', false, html);
+    });
+
+    const contentImg = $('[data-content-img]') as HTMLInputElement;
+    contentImg.addEventListener('change', async () => {
+      const f = contentImg.files?.[0]; if (!f) return;
+      try {
+        showOk('Enviando imagem…');
+        const url = await uploadImagem(f, 'blog');
+        editor.focus();
+        document.execCommand('insertHTML', false, `<img src="${url}" alt="" />`);
+        okEl.hidden = true;
+      } catch (ex) { showErr(ex instanceof Error ? ex.message : 'Falha no upload.'); }
+      contentImg.value = '';
+    });
+
+    /* ---------- imagem destaque ---------- */
+    const mainInput = $('[data-main-input]') as HTMLInputElement;
+    const mainPreview = $('[data-main-preview]') as HTMLImageElement;
+    const mainFile = $('[data-main-file]') as HTMLInputElement;
+    const mainStatus = $('[data-main-status]');
+    mainInput.addEventListener('input', () => { mainPreview.src = mainInput.value || PLACEHOLDER; });
+    mainFile.addEventListener('change', async () => {
+      const f = mainFile.files?.[0]; if (!f) return;
+      mainStatus.textContent = 'Enviando…';
+      try {
+        const url = await uploadImagem(f, 'blog');
+        mainInput.value = url; mainPreview.src = url;
+        mainStatus.textContent = 'Trocar imagem destaque';
+      } catch (ex) { showErr(ex instanceof Error ? ex.message : 'Falha no upload.'); mainStatus.textContent = 'Enviar imagem destaque'; }
+    });
+
+    /* ---------- tags (chips) ---------- */
+    const tagsBox = $('[data-tags-box]') as HTMLElement;
+    const tagsInput = $('[data-tags-input]') as HTMLInputElement;
+    let tags: string[] = [];
+
+    function renderTags() {
+      tagsBox.querySelectorAll('.pe-tags__chip').forEach((c) => c.remove());
+      tags.forEach((t, i) => {
+        const chip = document.createElement('span');
+        chip.className = 'pe-tags__chip';
+        chip.textContent = t;
+        const rm = document.createElement('button');
+        rm.type = 'button'; rm.textContent = '✕'; rm.title = 'Remover';
+        rm.addEventListener('click', () => { tags.splice(i, 1); renderTags(); });
+        chip.appendChild(rm);
+        tagsBox.insertBefore(chip, tagsInput);
+      });
+    }
+    function addTag(raw: string) {
+      const t = raw.trim().replace(/,+$/, '');
+      if (t && !tags.some((x) => x.toLowerCase() === t.toLowerCase())) { tags.push(t); renderTags(); }
+    }
+    tagsInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(tagsInput.value); tagsInput.value = ''; }
+      else if (e.key === 'Backspace' && !tagsInput.value && tags.length) { tags.pop(); renderTags(); }
+    });
+    tagsInput.addEventListener('blur', () => { if (tagsInput.value.trim()) { addTag(tagsInput.value); tagsInput.value = ''; } });
+
+    /* ---------- categorias (select + criar inline) ---------- */
+    sel.addEventListener('change', atualizarSerp);
+
+    function renderCatOptions(selected?: number | null) {
+      sel.innerHTML = '<option value="">Sem categoria</option>' +
+        cats.map((c) => `<option value="${c.id}">${c.nome}</option>`).join('');
+      if (selected) sel.value = String(selected);
+    }
+
+    const newcatWrap = $('[data-newcat]');
+    $('[data-newcat-toggle]').addEventListener('click', () => {
+      newcatWrap.hidden = !newcatWrap.hidden;
+      if (!newcatWrap.hidden) ($('[data-newcat-nome]') as HTMLInputElement).focus();
+    });
+    $('[data-newcat-add]').addEventListener('click', async () => {
+      const nomeEl = $('[data-newcat-nome]') as HTMLInputElement;
+      const nome = nomeEl.value.trim();
+      if (!nome) return showErr('Informe o nome da nova categoria.');
+      try {
+        const nova = await createPostCategoria({ nome });
+        cats = [...cats, nova].sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome));
+        renderCatOptions(nova.id);
+        nomeEl.value = ''; newcatWrap.hidden = true;
+        showOk(`Categoria "${nova.nome}" criada e selecionada.`);
+      } catch (ex) {
+        const msg = ex instanceof Error ? ex.message : 'Falha ao criar categoria.';
+        showErr(/duplicate|unique/i.test(msg) ? 'Já existe uma categoria com esse nome/slug.' : msg);
+      }
+    });
+
+    /* ---------- datas ---------- */
+    /** ISO (UTC) -> valor do input datetime-local (hora local) */
+    function isoToLocal(iso: string | null): string {
+      if (!iso) return '';
+      const d = new Date(iso);
+      const pad = (n: number) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    /* ---------- salvar ---------- */
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const titulo = field('titulo').value.trim();
+      if (!titulo) return showErr('Informe o título do post.');
+      const publicado = (form.elements.namedItem('publicado') as HTMLInputElement).checked;
+      const dataLocal = field('published_at').value;
+
+      const payload = {
+        titulo,
+        slug: field('slug').value.trim() || slugify(titulo),
+        resumo: (form.elements.namedItem('resumo') as HTMLTextAreaElement).value.trim() || null,
+        conteudo: editor.innerHTML.trim() || null,
+        imagem_destaque: mainInput.value.trim() || null,
+        imagem_destaque_alt: field('imagem_destaque_alt').value.trim() || null,
+        categoria_id: sel.value ? Number(sel.value) : null,
+        autor: field('autor').value.trim() || 'Equipe Stark Strong',
+        tags,
+        meta_title: field('meta_title').value.trim() || null,
+        meta_description: (form.elements.namedItem('meta_description') as HTMLTextAreaElement).value.trim() || null,
+        publicado,
+        destaque: (form.elements.namedItem('destaque') as HTMLInputElement).checked,
+        published_at: dataLocal ? new Date(dataLocal).toISOString() : (publicado ? new Date().toISOString() : null),
+      };
+
+      saveBtn.disabled = true; saveBtn.textContent = 'Salvando…';
+      try {
+        if (id) {
+          const upd = await updatePost(id, payload);
+          field('published_at').value = isoToLocal(upd.published_at);
+          showOk('Post salvo.');
+        } else {
+          const novo = await createPost(payload);
+          id = novo.id;
+          history.replaceState(null, '', `/admin/posts/editar?id=${id}`);
+          field('published_at').value = isoToLocal(novo.published_at);
+          showOk('Post criado.');
+        }
+        verBtn.href = postPath(payload.slug);
+        verBtn.hidden = !payload.publicado;
+      } catch (ex) {
+        const msg = ex instanceof Error ? ex.message : 'Falha ao salvar.';
+        showErr(/duplicate|unique/i.test(msg) ? 'Já existe um post com esse slug — troque o slug.' : msg);
+      } finally {
+        saveBtn.disabled = false; saveBtn.textContent = 'Salvar';
+      }
+    });
+
+    $('[data-cancel]').addEventListener('click', () => { location.href = '/admin/posts'; });
+
+    /* ---------- carregar ---------- */
+    (async () => {
+      await guardAccess('posts');
+      try {
+        cats = await listPostCategorias();
+        renderCatOptions();
+        if (id) {
+          const p = await getPost(id);
+          field('titulo').value = p.titulo;
+          field('slug').value = p.slug; slugTocado = true;
+          (form.elements.namedItem('resumo') as HTMLTextAreaElement).value = p.resumo || '';
+          editor.innerHTML = p.conteudo || '';
+          mainInput.value = p.imagem_destaque || '';
+          mainPreview.src = p.imagem_destaque || PLACEHOLDER;
+          if (mainInput.value) mainStatus.textContent = 'Trocar imagem destaque';
+          field('imagem_destaque_alt').value = p.imagem_destaque_alt || '';
+          renderCatOptions(p.categoria_id);
+          field('autor').value = p.autor || 'Equipe Stark Strong';
+          tags = [...(p.tags || [])]; renderTags();
+          field('meta_title').value = p.meta_title || '';
+          (form.elements.namedItem('meta_description') as HTMLTextAreaElement).value = p.meta_description || '';
+          (form.elements.namedItem('publicado') as HTMLInputElement).checked = p.publicado;
+          (form.elements.namedItem('destaque') as HTMLInputElement).checked = p.destaque;
+          field('published_at').value = isoToLocal(p.published_at);
+          verBtn.href = postPath(p.slug);
+          verBtn.hidden = !p.publicado;
+          atualizarSerp();
+        }
+      } catch (ex) {
+        showErr(ex instanceof Error ? ex.message : 'Falha ao carregar.');
+      }
+    })();
+  </script>
+</AdminLayout>

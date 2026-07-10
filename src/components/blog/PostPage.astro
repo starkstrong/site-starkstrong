@@ -1,0 +1,162 @@
+---
+/* Stark Strong — página completa de um post do blog.
+   Usada pelas rotas /blog/[slug] (sem categoria) e /blog/[categoria]/[slug]. */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TopBar from '../home/TopBar.astro';
+import Header from '../home/Header.astro';
+import CategoryNav from '../home/CategoryNav.astro';
+import StoreFooter from '../home/StoreFooter.astro';
+import Icon from '../core/Icon.astro';
+import Button from '../core/Button.astro';
+import { getRelatedPosts, type ViewPost } from '../../lib/blog';
+import { preferWebp } from '../../lib/img';
+import '../../styles/home.css';
+import '../../styles/blog.css';
+
+interface Props { post: ViewPost; }
+const { post: p } = Astro.props;
+const related = await getRelatedPosts(p, 3);
+
+const site = 'https://starkstrong.com.br';
+const url = site + p.url;
+const imgAbs = p.img.startsWith('http') ? p.img : site + p.img;
+
+const title = `${p.metaTitle} — Stark Strong`;
+const description = p.metaDescription;
+
+/* JSON-LD: artigo + breadcrumb (SEO/GEO) */
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+    headline: p.title,
+    description,
+    image: imgAbs,
+    inLanguage: 'pt-BR',
+    datePublished: p.publishedAt,
+    dateModified: p.updatedAt,
+    author: { '@type': 'Organization', name: p.author, url: site },
+    publisher: {
+      '@type': 'Organization',
+      name: 'Stark Strong',
+      url: site,
+      logo: { '@type': 'ImageObject', url: `${site}/assets/logo-positive.png` },
+    },
+    ...(p.category ? { articleSection: p.category.nome } : {}),
+    ...(p.tags.length ? { keywords: p.tags.join(', ') } : {}),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: site },
+      { '@type': 'ListItem', position: 2, name: 'Blog', item: `${site}/blog` },
+      ...(p.category
+        ? [{ '@type': 'ListItem', position: 3, name: p.category.nome, item: `${site}/blog/${p.category.slug}` }]
+        : []),
+      { '@type': 'ListItem', position: p.category ? 4 : 3, name: p.title, item: url },
+    ],
+  },
+];
+---
+<BaseLayout
+  title={title}
+  description={description}
+  canonical={p.url}
+  ogType="article"
+  ogImage={p.img}
+  article={{
+    publishedTime: p.publishedAt,
+    modifiedTime: p.updatedAt,
+    author: p.author,
+    section: p.category?.nome,
+    tags: p.tags,
+  }}
+>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <TopBar />
+  <Header />
+  <CategoryNav />
+
+  <main class="hm-section" style="padding-top:0">
+    <article class="bl-post">
+      <nav class="bl-crumbs" aria-label="Você está em">
+        <a href="/">Início</a>
+        <Icon name="chevron-right" size={13} />
+        <a href="/blog">Blog</a>
+        {p.category && (
+          <>
+            <Icon name="chevron-right" size={13} />
+            <a href={`/blog/${p.category.slug}`}>{p.category.nome}</a>
+          </>
+        )}
+        <Icon name="chevron-right" size={13} />
+        <span aria-current="page">{p.title}</span>
+      </nav>
+
+      <header>
+        <div class="bl-meta">
+          {p.category && <a class="bl-badge" href={`/blog/${p.category.slug}`} style="text-decoration:none">{p.category.nome}</a>}
+          <span>Por <b>{p.author}</b></span>
+          <span class="bl-dot"></span>
+          <time datetime={p.dateISO}>{p.dateBR}</time>
+          <span class="bl-dot"></span>
+          <span>{p.readingMin} min de leitura</span>
+        </div>
+        <h1 class="bl-post__title">{p.title}</h1>
+        {p.excerpt && <p class="bl-post__excerpt">{p.excerpt}</p>}
+      </header>
+
+      <figure class="bl-post__cover">
+        <img src={preferWebp(p.img)} alt={p.imgAlt} fetchpriority="high" />
+      </figure>
+
+      <div class="bl-article" set:html={p.contentHtml} />
+
+      {p.tags.length > 0 && (
+        <div class="bl-post__tags" aria-label="Tags do artigo">
+          {p.tags.map((t) => <a href={`/blog/busca?q=${encodeURIComponent(t)}`}>#{t}</a>)}
+        </div>
+      )}
+
+      <aside class="bl-cta">
+        <div>
+          <p class="bl-cta__t">Vai equipar sua academia?</p>
+          <p class="bl-cta__d">Receba uma proposta com projeto, prazo e instalação inclusa — sem compromisso.</p>
+        </div>
+        <Button as="a" href="/orcamento" variant="primary" size="lg" icon="arrow-right" iconRight>Solicitar orçamento</Button>
+      </aside>
+    </article>
+
+    {related.length > 0 && (
+      <section style="margin-top:72px" aria-label="Artigos relacionados">
+        <div class="hm-sectionhead" style="margin-bottom:26px">
+          <div>
+            <p class="u-overline">Continue lendo</p>
+            <h2 class="hm-title" style="font-size:clamp(22px,3vw,30px)">ARTIGOS <span>RELACIONADOS</span></h2>
+          </div>
+          <Button as="a" href="/blog" variant="ghost" icon="arrow-right" iconRight>Ver o blog</Button>
+        </div>
+        <div class="bl-grid">
+          {related.map((r) => (
+            <a class="bl-card" href={r.url}>
+              <div class="bl-card__img">
+                <img src={preferWebp(r.img)} alt={r.imgAlt} loading="lazy" />
+                {r.category && <span class="bl-card__cat">{r.category.nome}</span>}
+              </div>
+              <div class="bl-card__body">
+                <p class="bl-card__meta">{r.dateBR} · {r.readingMin} min</p>
+                <h3 class="bl-card__title">{r.title}</h3>
+                <p class="bl-card__excerpt">{r.excerpt}</p>
+                <span class="bl-card__more">Ler artigo <Icon name="arrow-up-right" size={15} color="var(--accent)" /></span>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+  </main>
+
+  <StoreFooter />
+</BaseLayout>

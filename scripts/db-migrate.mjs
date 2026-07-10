@@ -27,6 +27,7 @@ const sql = readFileSync(root + '/' + sqlPath, 'utf8');
 
 // tenta o pooler (várias regiões) e a conexão direta
 const candidates = [
+  { name: 'pooler-aws1-sa-east-1', host: 'aws-1-sa-east-1.pooler.supabase.com', port: 6543, user: `postgres.${ref}` },
   { name: 'pooler-sa-east-1', host: 'aws-0-sa-east-1.pooler.supabase.com', port: 6543, user: `postgres.${ref}` },
   { name: 'pooler-us-east-1', host: 'aws-0-us-east-1.pooler.supabase.com', port: 6543, user: `postgres.${ref}` },
   { name: 'direct', host: `db.${ref}.supabase.co`, port: 5432, user: 'postgres' },
