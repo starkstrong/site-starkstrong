@@ -5,7 +5,7 @@ import Button from '../core/Button.astro';
 import { getLatestPosts } from '../../lib/blog';
 import { preferWebp } from '../../lib/img';
 
-const posts = await getLatestPosts(3);
+const posts = await getLatestPosts(4);
 ---
 {posts.length > 0 && (
   <section class="hm-section" id="blog">
@@ -14,7 +14,7 @@ const posts = await getLatestPosts(3);
         <p class="u-overline">Conteúdo</p>
         <h2 class="hm-title">ÚLTIMAS <span>POSTAGENS</span></h2>
       </div>
-      <Button as="a" href="/blog" variant="ghost" icon="arrow-right" iconRight>Ir para o blog</Button>
+      <Button as="a" href="/blog" variant="ghost" icon="arrow-right" iconRight>Ver todos</Button>
     </div>
     <div class="hm-posts">
       {posts.map((p) => (

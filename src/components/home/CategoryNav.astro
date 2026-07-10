@@ -7,6 +7,5 @@ const cfg = await getSiteConfig();
 ---
 <nav class="hm-cats">
   {categories.map((c) => <a class="hm-cats__link" href={`/produtos#${c.slug}`}>{c.nome}</a>)}
-  <a class="hm-cats__link" href="/blog">Blog</a>
   {cfg.telefone && <span class="hm-cats__phone"><Icon name="headset" size={16} color="var(--accent)" /> Atendimento <b>{cfg.telefone}</b></span>}
 </nav>

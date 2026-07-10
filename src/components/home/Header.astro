@@ -39,7 +39,6 @@ const searchIndex = products.map((p) => ({ n: p.name, c: p.category, s: p.slug, 
   </form>
   <nav class="hm-mobnav__cats">
     {categories.map((c) => <a href={`/produtos#${c.slug}`} data-mobnav-link>{c.nome}</a>)}
-    <a href="/blog" data-mobnav-link>Blog</a>
   </nav>
   {cfg.telefone && <a class="hm-mobnav__phone" href={cfg.telHref}><Icon name="headset" size={16} color="var(--accent)" /> Atendimento {cfg.telefone}</a>}
 </div>

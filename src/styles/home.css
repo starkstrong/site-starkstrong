@@ -238,7 +238,7 @@
 @media(prefers-reduced-motion:reduce){.hm-logos__track{animation:none}}
 
 /* ---------- Blog ---------- */
-.hm-posts{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.hm-posts{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
 .hm-post{padding:0 !important;overflow:hidden;display:flex;flex-direction:column}
 .hm-post__img{height:200px;position:relative;
   background:repeating-linear-gradient(135deg,#1b1b1b,#1b1b1b 9px,#222 9px,#222 18px)}
@@ -339,6 +339,9 @@
 
 @media(max-width:1080px){
   .hm-products{grid-template-columns:repeat(2,1fr)}
+  .hm-posts{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:640px){
   .hm-posts{grid-template-columns:1fr}
 }
 @media(max-width:900px){
